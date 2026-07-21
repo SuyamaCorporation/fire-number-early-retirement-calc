@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FIRE 数値 早期退職 計算機</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-950 text-gray-100 min-h-screen">
+<div class="max-w-4xl mx-auto px-4 py-6">
+  <h1 class="text-2xl font-bold mb-1 text-emerald-400">FIRE 早期退職 計算機</h1>
+  <p class="text-gray-400 text-sm mb-6">Financial Independence, Retire Early — あなたのFIRE数値を計算します</p>
+
+  <!-- Tabs -->
+  <div class="flex gap-2 mb-5">
+    <button data-tab="main" class="tab-btn text-xs bg-emerald-800 text-white border border-emerald-500 rounded-lg px-4 py-2">FIRE計算</button>
+    <button data-tab="coast" class="tab-btn text-xs bg-gray-800 text-gray-400 border border-gray-700 rounded-lg px-4 py-2">Coast FIRE</button>
+  </div>
+
+  <!-- Main FIRE tab -->
+  <div id="tab-main">
+    <!-- Presets -->
+    <div class="flex flex-wrap gap-2 mb-4">
+      <span class="text-xs text-gray-500 self-center">プリセット:</span>
+      <button data-preset="lean" class="preset-btn text-xs bg-gray-800 hover:bg-gray-700 border border-gray-700 rounded-lg px-3 py-1.5 transition">Lean FIRE（質素節約）</button>
+      <button data-preset="normal" class="preset-btn text-xs bg-gray-800 hover:bg-gray-700 border border-gray-700 rounded-lg px-3 py-1.5 transition">Normal FIRE（標準）</button>
+      <button data-preset="fat" class="preset-btn text-xs bg-gray-800 hover:bg-gray-700 border border-gray-700 rounded-lg px-3 py-1.5 transition">Fat FIRE（豊か）</button>
+    </div>
+
+    <!-- Inputs -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-5">
+      <div>
+        <label class="text-xs text-gray-400 block mb-1" for="current-age">現在の年齢</label>
+        <input id="current-age" type="number" min="18" max="80" value="30" aria-label="現在の年齢"
+          class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500"/>
+      </div>
+      <div>
+        <label class="text-xs text-gray-400 block mb-1" for="current-savings">現在の資産（万円）</label>
+        <input id="current-savings" type="number" min="0" max="100000" value="500" aria-label="現在の資産（万円）"
+          class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500"/>
+      </div>
+      <div>
+        <label class="text-xs text-gray-400 block mb-1" for="monthly-savings">月間積立額（万円）</label>
+        <input id="monthly-savings" type="number" min="0" max="1000" step="0.5" value="15" aria-label="月間積立額（万円）"
+          class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500"/>
+      </div>
+      <div>
+        <label class="text-xs text-gray-400 block mb-1" for="annual-return">年間リターン（%）</label>
+        <input id="annual-return" type="number" min="0" max="30" step="0.1" value="5" aria-label="年間リターン（%）"
+          class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500"/>
+      </div>
+      <div>
+        <label class="text-xs text-gray-400 block mb-1" for="annual-spending">退職後の年間支出（万円）</label>
+        <input id="annual-spending" type="number" min="50" max="5000" value="300" aria-label="退職後の年間支出（万円）"
+          class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500"/>
+      </div>
+      <div>
+        <label class="text-xs text-gray-400 block mb-1" for="swr">安全引出率（%）</label>
+        <input id="swr" type="number" min="1" max="10" step="0.1" value="4" aria-label="安全引出率（%）"
+          class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500"/>
+        <div class="text-xs text-gray-600 mt-1">デフォルト: 4%（4%ルール）</div>
+      </div>
+    </div>
+
+    <!-- Results -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
+      <div class="bg-emerald-900/40 border border-emerald-700 rounded-xl p-4 text-center">
+        <div class="text-xs text-emerald-300 mb-1">FIRE達成資産</div>
+        <div id="fire-number" class="text-2xl font-bold text-white">—</div>
+        <div class="text-xs text-emerald-300">万円</div>
+      </div>
+      <div class="bg-gray-900 rounded-xl p-4 text-center">
+        <div class="text-xs text-gray-400 mb-1">FIRE達成まで</div>
+        <div id="years-to-fire" class="text-2xl font-bold text-yellow-400">—</div>
+        <div class="text-xs text-gray-500">年</div>
+      </div>
+      <div class="bg-gray-900 rounded-xl p-4 text-center">
+        <div class="text-xs text-gray-400 mb-1">退職予定年齢</div>
+        <div id="retire-age" class="text-2xl font-bold text-blue-400">—</div>
+        <div class="text-xs text-gray-500">歳</div>
+      </div>
+      <div class="bg-gray-900 rounded-xl p-4 text-center">
+        <div class="text-xs text-gray-400 mb-1">月間引出額</div>
+        <div id="monthly-withdrawal" class="text-2xl font-bold text-purple-400">—</div>
+        <div class="text-xs text-gray-500">万円/月</div>
+      </div>
+    </div>
+
+    <!-- Milestones -->
+    <div class="bg-gray-900 rounded-xl p-5 mb-5">
+      <h2 class="text-sm font-semibold text-gray-400 mb-3">マイルストーン</h2>
+      <div id="milestones" class="space-y-2"></div>
+    </div>
+
+    <!-- Canvas chart -->
+    <div class="bg-gray-900 rounded-xl p-5">
+      <h2 class="text-sm font-semibold text-gray-400 mb-3">資産成長チャート</h2>
+      <canvas id="growth-chart" width="700" height="220" aria-label="資産成長グラフ" class="w-full"></canvas>
+    </div>
+  </div>
+
+  <!-- Coast FIRE tab -->
+  <div id="tab-coast" class="hidden">
+    <div class="bg-gray-900 rounded-xl p-5 mb-4">
+      <h2 class="text-sm font-semibold text-emerald-300 mb-4">Coast FIRE 計算</h2>
+      <p class="text-xs text-gray-400 mb-4">「今いくら積み立てれば、あとは積立なしで65歳時点にFIRE数値に達するか」を計算します。</p>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+        <div>
+          <label class="text-xs text-gray-400 block mb-1" for="coast-target-age">目標退職年齢</label>
+          <input id="coast-target-age" type="number" min="50" max="80" value="65" aria-label="目標退職年齢"
+            class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500"/>
+        </div>
+        <div>
+          <label class="text-xs text-gray-400 block mb-1" for="coast-return">年間リターン（%）</label>
+          <input id="coast-return" type="number" min="1" max="20" step="0.1" value="5" aria-label="年間リターン"
+            class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500"/>
+        </div>
+      </div>
+      <div class="bg-emerald-900/30 border border-emerald-700 rounded-xl p-4 text-center">
+        <div class="text-xs text-emerald-300 mb-2">Coast FIRE 必要額（今すぐ）</div>
+        <div id="coast-number" class="text-3xl font-bold text-white mb-1">—</div>
+        <div class="text-xs text-emerald-300">万円</div>
+        <div id="coast-desc" class="text-xs text-gray-400 mt-2"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentTab = "main";
+
+const PRESETS = {
+  lean: { spending: 180, swr: 4 },
+  normal: { spending: 300, swr: 4 },
+  fat: { spending: 600, swr: 3.5 },
+};
+
+function calc() {
+  const age = parseInt(document.getElementById("current-age").value) || 30;
+  const savings = parseFloat(document.getElementById("current-savings").value) || 0;
+  const monthly = parseFloat(document.getElementById("monthly-savings").value) || 0;
+  const returnRate = parseFloat(document.getElementById("annual-return").value) / 100 || 0.05;
+  const spending = parseFloat(document.getElementById("annual-spending").value) || 300;
+  const swr = parseFloat(document.getElementById("swr").value) / 100 || 0.04;
+
+  const fireNumber = spending / swr;
+  document.getElementById("fire-number").textContent = Math.round(fireNumber).toLocaleString();
+  document.getElementById("monthly-withdrawal").textContent = (spending / 12).toFixed(1);
+
+  // Find years to FIRE
+  let years = 0;
+  let asset = savings;
+  const annualSavings = monthly * 12;
+  let found = false;
+  const chartData = [{ year: 0, asset }];
+
+  for (let y = 1; y <= 80; y++) {
+    asset = asset * (1 + returnRate) + annualSavings;
+    chartData.push({ year: y, asset });
+    if (asset >= fireNumber && !found) {
+      years = y;
+      found = true;
+    }
+  }
+
+  if (found) {
+    document.getElementById("years-to-fire").textContent = years;
+    document.getElementById("retire-age").textContent = age + years;
+  } else {
+    document.getElementById("years-to-fire").textContent = "80年超";
+    document.getElementById("retire-age").textContent = "—";
+  }
+
+  // Milestones
+  const milestonesEl = document.getElementById("milestones");
+  milestonesEl.textContent = "";
+  [0.25, 0.5, 0.75, 1.0].forEach(pct => {
+    const target = fireNumber * pct;
+    let yrs = 0;
+    let a = savings;
+    let reached = false;
+    for (let y = 0; y <= 80; y++) {
+      if (a >= target) { yrs = y; reached = true; break; }
+      a = a * (1 + returnRate) + annualSavings;
+    }
+    const row = document.createElement("div");
+    row.className = "flex items-center gap-3";
+    const label = document.createElement("div");
+    label.className = "text-xs w-24 text-gray-400 shrink-0";
+    label.textContent = (pct * 100) + "% 達成";
+    const bar = document.createElement("div");
+    bar.className = "flex-1 bg-gray-800 rounded-full h-2";
+    const fill = document.createElement("div");
+    const colorClass = pct === 1.0 ? "bg-emerald-400" : pct >= 0.5 ? "bg-yellow-400" : "bg-blue-400";
+    const curPct = Math.min(100, Math.round(savings / target * 100));
+    fill.className = colorClass + " h-2 rounded-full";
+    fill.style.width = curPct + "%";
+    bar.appendChild(fill);
+    const info = document.createElement("div");
+    info.className = "text-xs text-gray-400 shrink-0 w-36";
+    const targetStr = Math.round(target).toLocaleString() + "万円";
+    if (savings >= target) {
+      info.textContent = "✅ 達成済み";
+      info.className = "text-xs text-emerald-400 shrink-0 w-36";
+    } else if (reached) {
+      info.textContent = `${yrs}年後 (${age + yrs}歳) / ${targetStr}`;
+    } else {
+      info.textContent = targetStr + " / 80年超";
+    }
+    row.appendChild(label);
+    row.appendChild(bar);
+    row.appendChild(info);
+    milestonesEl.appendChild(row);
+  });
+
+  drawChart(chartData, fireNumber, age);
+  calcCoast();
+}
+
+function drawChart(data, fireNumber, startAge) {
+  const canvas = document.getElementById("growth-chart");
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const maxAsset = Math.max(fireNumber * 1.2, data[data.length - 1].asset * 1.1);
+  const pad = { left: 60, right: 20, top: 20, bottom: 30 };
+  const chartW = W - pad.left - pad.right;
+  const chartH = H - pad.top - pad.bottom;
+
+  function xPos(year) { return pad.left + (year / data.length) * chartW; }
+  function yPos(val) { return pad.top + chartH - (val / maxAsset) * chartH; }
+
+  // Grid
+  ctx.strokeStyle = "#374151";
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = pad.top + (i / 4) * chartH;
+    ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(W - pad.right, y); ctx.stroke();
+    ctx.fillStyle = "#6b7280";
+    ctx.font = "10px monospace";
+    ctx.fillText(Math.round(maxAsset * (4 - i) / 4).toLocaleString() + "万", 2, y + 4);
+  }
+
+  // FIRE line
+  ctx.strokeStyle = "#34d399";
+  ctx.setLineDash([4, 4]);
+  ctx.lineWidth = 1.5;
+  const fireY = yPos(fireNumber);
+  ctx.beginPath(); ctx.moveTo(pad.left, fireY); ctx.lineTo(W - pad.right, fireY); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = "#34d399";
+  ctx.font = "9px sans-serif";
+  ctx.fillText("FIRE", W - pad.right + 2, fireY + 3);
+
+  // Asset line
+  ctx.strokeStyle = "#10b981";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  data.forEach((d, i) => {
+    const x = xPos(i), y = yPos(Math.min(d.asset, maxAsset));
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+
+  // X axis labels
+  ctx.fillStyle = "#9ca3af";
+  ctx.font = "9px sans-serif";
+  for (let y = 0; y <= data.length; y += 10) {
+    ctx.fillText(startAge + y + "歳", xPos(y) - 10, H - 5);
+  }
+}
+
+function calcCoast() {
+  const age = parseInt(document.getElementById("current-age").value) || 30;
+  const spending = parseFloat(document.getElementById("annual-spending").value) || 300;
+  const swr = parseFloat(document.getElementById("swr").value) / 100 || 0.04;
+  const targetAge = parseInt(document.getElementById("coast-target-age").value) || 65;
+  const returnRate = parseFloat(document.getElementById("coast-return").value) / 100 || 0.05;
+
+  const fireNumber = spending / swr;
+  const years = Math.max(0, targetAge - age);
+  const coastFIRE = fireNumber / Math.pow(1 + returnRate, years);
+
+  document.getElementById("coast-number").textContent = Math.round(coastFIRE).toLocaleString();
+  const savings = parseFloat(document.getElementById("current-savings").value) || 0;
+  const remaining = Math.max(0, coastFIRE - savings);
+  document.getElementById("coast-desc").textContent = remaining > 0
+    ? `あと ${Math.round(remaining).toLocaleString()} 万円積み立てれば、その後の積立なしで${targetAge}歳にFIRE達成可能`
+    : `✅ すでにCoast FIREを達成済み！追加積立なしで${targetAge}歳にFIRE達成見込み`;
+}
+
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    currentTab = btn.dataset.tab;
+    document.querySelectorAll(".tab-btn").forEach(b => {
+      const isActive = b.dataset.tab === currentTab;
+      b.className = "tab-btn text-xs rounded-lg px-4 py-2 border " + (isActive ? "bg-emerald-800 text-white border-emerald-500" : "bg-gray-800 text-gray-400 border-gray-700");
+    });
+    document.getElementById("tab-main").classList.toggle("hidden", currentTab !== "main");
+    document.getElementById("tab-coast").classList.toggle("hidden", currentTab !== "coast");
+  });
+});
+
+document.querySelectorAll(".preset-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const p = PRESETS[btn.dataset.preset];
+    document.getElementById("annual-spending").value = p.spending;
+    document.getElementById("swr").value = p.swr;
+    calc();
+  });
+});
+
+["current-age","current-savings","monthly-savings","annual-return","annual-spending","swr","coast-target-age","coast-return"].forEach(id => {
+  document.getElementById(id).addEventListener("input", calc);
+});
+
+calc();
+</script>
+</body>
+</html>
